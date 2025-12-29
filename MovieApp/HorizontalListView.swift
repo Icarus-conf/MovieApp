@@ -10,6 +10,7 @@ import SwiftUI
 struct HorizontalListView: View {
     let header : String
     let movies : [Movie]
+    let onSelect : (Movie) -> Void
     
     var body: some View {
         VStack(alignment: .leading) {
@@ -28,6 +29,9 @@ struct HorizontalListView: View {
                             ProgressView()
                         }
                         .frame(width: 120, height: 200)
+                        .onTapGesture {
+                            onSelect(movie)
+                        }
                     }
                 }
             }
@@ -39,5 +43,10 @@ struct HorizontalListView: View {
 }
 
 #Preview {
-    HorizontalListView(header: Constants.trendingString, movies: Movie.previewMovies)
+    HorizontalListView(
+        header: Constants.trendingString,
+        movies: Movie.previewMovies
+    ){ movie in
+        
+    }
 }

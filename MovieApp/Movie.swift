@@ -11,7 +11,7 @@ struct APIOBject: Decodable {
     var results: [Movie] = []
 }
 
-struct Movie: Decodable, Identifiable {
+struct Movie: Decodable, Identifiable, Hashable {
     var id: Int?
     var title: String?
     var name: String?

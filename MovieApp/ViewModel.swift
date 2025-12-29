@@ -25,6 +25,7 @@ class ViewModel {
     var trendingTV: [Movie] = []
     var topRatedMovies: [Movie] = []
     var topRatedTV: [Movie] = []
+    var heroMovie = Movie.previewMovies[0]
     
     func getMovies() async {
         homeStatus = .fetching
@@ -41,6 +42,11 @@ class ViewModel {
                 trendingTV = try await tTV
                 topRatedMovies = try await tRMovies
                 topRatedTV = try await tRTV
+                
+                if let movie = trendingMovies.randomElement() {
+                    heroMovie = movie
+                }
+                
                 homeStatus = .success
             } catch {
                 print(error)
