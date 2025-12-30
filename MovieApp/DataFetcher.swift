@@ -11,6 +11,8 @@ struct DataFetcher {
     
     let tmdbBaseURL = APIConfig.shared?.tmdbBaseURL
     let tmdbAPIKey = APIConfig.shared?.tmdbAPIKey
+    let youtubeSearchURL = APIConfig.shared?.youtubeSearchURL
+    let youtubeAPIKey = APIConfig.shared?.youtubeAPIKey
     
     
     func fetchMovies(for media:String, by type:String) async throws -> [Movie] {
@@ -23,8 +25,54 @@ struct DataFetcher {
         
         print(fetchMoviesURL)
         
-        let (data, urlResponse) = try await URLSession.shared.data(from: fetchMoviesURL)
+        var movies = try await fetchAndDecode(
+            url: fetchMoviesURL,
+            type: TMDBAPIOBject
+                .self).results
+ 
+        Constants.addPosterPath(to: &movies)
+        return movies
         
+    }
+    
+
+    
+    func fetchVideoId(for title:String) async throws -> String {
+        guard let baseSearchURL = youtubeSearchURL else {
+            throw NetworkError.missingConfig
+        }
+        
+        guard let searchAPIKey = youtubeAPIKey else {
+            throw NetworkError.missingConfig
+        }
+        
+        let trailerSearch = title + YoutubeURLStrings.space.rawValue + YoutubeURLStrings.trailer.rawValue
+        
+        guard let fetchVideoURL = URL(string: baseSearchURL)?.appending(
+            queryItems: [
+                URLQueryItem(
+                    name: YoutubeURLStrings.quearyShorten.rawValue,
+                    value: trailerSearch
+                ),
+                URLQueryItem(
+                    name: YoutubeURLStrings.key.rawValue,
+                    value: searchAPIKey
+                )
+            ]) else {
+            throw NetworkError.urlBuildFailed
+        }
+        
+        print(fetchVideoURL)
+        
+        return try await fetchAndDecode(
+            url: fetchVideoURL,
+            type: YoutubeSearchResponse.self
+        ).items?.first?.id.videoId ?? ""
+    }
+    
+    
+    func fetchAndDecode<T: Decodable>(url: URL, type: T.Type) async throws -> T {
+        let (data, urlResponse) = try await URLSession.shared.data(from: url)
         guard let response = urlResponse as? HTTPURLResponse, response.statusCode == 200 else {
             throw NetworkError
                 .badURLResponse(
@@ -39,11 +87,9 @@ struct DataFetcher {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         
-        var movies = try decoder.decode(APIOBject.self, from: data).results
-        Constants.addPosterPath(to: &movies)
-        return movies
-        
+        return try decoder.decode(type, from: data)
     }
+    
     
     private func buildURL(media:String, type:String) throws -> URL? {
         guard let baseURL = tmdbBaseURL else {

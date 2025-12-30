@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct APIOBject: Decodable {
+struct TMDBAPIOBject: Decodable {
     var results: [Movie] = []
 }
 

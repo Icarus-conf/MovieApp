@@ -9,36 +9,68 @@ import SwiftUI
 
 struct MovieDetailView: View {
     let movie: Movie
+    var movieName: String {
+        return (movie.name ?? movie.title) ?? ""
+    }
+    
+    let viewModel = ViewModel()
     
     
     var body: some View {
         GeometryReader { geometry in
-            ScrollView {
-                LazyVStack (alignment: .leading) {
-                    AsyncImage(url: URL(string: movie.posterPath ?? "")) { image in
-                        image
-                            .resizable()
-                            .scaledToFit()
-                    } placeholder: {
-                        ProgressView()
-                    }
+            switch viewModel.videoIdStatus {
+            case .notStarted:
+                EmptyView()
+            case .fetching:
+                ProgressView()
                     .frame(
                         width: geometry.size.width,
-                        height: geometry.size.height * 0.8
+                        height: geometry.size.height
                     )
-                    
-                    Text((movie.title ?? movie.name) ?? "")
-                        .bold()
-                        .font(.title2)
-                        .padding(.horizontal, 10)
-                    
-                    Text(movie.overview ?? "")
-                        .padding(5)
-                        .padding(.horizontal, 10)
-                        .font(.subheadline)
+            case .success:
+                ScrollView {
+                    LazyVStack (alignment: .leading) {
+                        YoutubePlayer(videoId: viewModel.videoId)
+                            .aspectRatio(1.3,contentMode: .fit)
+                           
                         
+                        HStack {
+                            AsyncImage(url: URL(string: movie.posterPath ?? "")) { image in
+                                image
+                                    .resizable()
+                                    .scaledToFit()
+                            } placeholder: {
+                                ProgressView()
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .frame(
+                                width: 100,
+                                height: 150
+                            )
+                            
+                            VStack(alignment: .leading) {
+                                Text(movieName)
+                                    .bold()
+                                    .font(.title2)
+                                    .padding(.horizontal, 10)
+                                
+                                Text(movie.overview ?? "")
+                                    .padding(5)
+                                    .padding(.horizontal, 10)
+                                    .font(.subheadline)
+                            }
+                        }
+                        .padding()
+                        
+                    }
                 }
+                
+            case .failed(let underlyingError):
+                Text(underlyingError.localizedDescription)
             }
+        }
+        .task {
+            await viewModel.getVideoId(for: movieName)
         }
     }
 }
